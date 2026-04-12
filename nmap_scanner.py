@@ -1,247 +1,327 @@
 #!/usr/bin/env python3
 """
-Nmap Scanner Tool - Learning Edition
-Author: Robert Mwatuwa
-Purpose: Learn Python, Git, and Network Scanning
+██████╗ ██████╗ ███╗   ███╗ █████╗ ██████╗     ███████╗ ██████╗ █████╗ ███╗   ██╗███╗   ██╗███████╗██████╗ 
+██╔══██╗██╔══██╗████╗ ████║██╔══██╗██╔══██╗    ██╔════╝██╔════╝██╔══██╗████╗  ██║████╗  ██║██╔════╝██╔══██╗
+██████╔╝██████╔╝██╔████╔██║███████║██████╔╝    ███████╗██║     ███████║██╔██╗ ██║██╔██╗ ██║█████╗  ██████╔╝
+██╔═══╝ ██╔══██╗██║╚██╔╝██║██╔══██║██╔══██╗    ╚════██║██║     ██╔══██║██║╚██╗██║██║╚██╗██║██╔══╝  ██╔══██╗
+██║     ██║  ██║██║ ╚═╝ ██║██║  ██║██████╔╝    ███████║╚██████╗██║  ██║██║ ╚████║██║ ╚████║███████╗██║  ██║
+╚═╝     ╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝╚═════╝     ╚══════╝ ╚═════╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝
+                                                                                                         
+Author: Robert Mwatuwa | Version: 2.0.0 | Learning Edition
 """
 
-import subprocess  # Allows us to run system commands like 'nmap'
-import sys         # For system-specific parameters and functions
-from datetime import datetime  # For timestamps on our scans
+import subprocess
+import sys
+import os
+from datetime import datetime
+import json
+import time
+from pathlib import Path
 
-class SimpleNmapScanner:
+class Colors:
+    """ANSI color codes for terminal styling"""
+    HEADER = '\033[95m'
+    BLUE = '\033[94m'
+    CYAN = '\033[96m'
+    GREEN = '\033[92m'
+    YELLOW = '\033[93m'
+    RED = '\033[91m'
+    END = '\033[0m'
+    BOLD = '\033[1m'
+    UNDERLINE = '\033[4m'
+
+class CyberScanner:
     """
-    A class to organize our scanning functions
-    Think of this as a blueprint for our scanner
+    Advanced Network Scanner with cool visual effects
     """
     
     def __init__(self):
+        self.scan_history = []
+        self.version = "2.0.0"
+        self.scan_count = 0
+        self.scans_dir = Path("scans")
+        self.scans_dir.mkdir(exist_ok=True)
+        
+    def print_banner(self):
+        """Display an awesome animated banner"""
+        banner = f"""
+{Colors.CYAN}╔══════════════════════════════════════════════════════════════════╗
+║                         {Colors.BOLD}🛸 CYBER SCANNER 🛸{Colors.END}{Colors.CYAN}                          ║
+║                    Advanced Network Intelligence                         ║
+╚══════════════════════════════════════════════════════════════════╝{Colors.END}
         """
-        This is the constructor - runs when we create a new scanner object
-        self refers to the instance of the class
-        """
-        self.scan_history = []  # Empty list to store past scans
-        self.version = "1.0.0"
+        print(banner)
+        time.sleep(0.5)
+        
+    def loading_animation(self, message, duration=1):
+        """Cool loading animation"""
+        chars = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+        for i in range(int(duration * 10)):
+            sys.stdout.write(f'\r{Colors.CYAN}{chars[i % len(chars)]} {message}{Colors.END}')
+            sys.stdout.flush()
+            time.sleep(0.1)
+        print("\r" + " " * 50 + "\r", end="")
         
     def check_nmap_installed(self):
-        """
-        Check if nmap is installed on the system
-        Returns True if installed, False if not
-        """
+        """Check if nmap is installed with style"""
         try:
-            # Run 'nmap --version' and capture output
-            # capture_output=True means we can read what nmap prints
             result = subprocess.run(['nmap', '--version'], 
                                   capture_output=True, 
                                   text=True)
             
-            # If nmap runs without error, it's installed
             if result.returncode == 0:
-                print("[✓] Nmap is installed!")
-                # Print first line of version info
+                print(f"{Colors.GREEN}✓{Colors.END} {Colors.BOLD}Nmap detected!{Colors.END}")
                 first_line = result.stdout.split('\n')[0]
-                print(f"    {first_line}")
+                print(f"  {Colors.CYAN}➜{Colors.END} {first_line}")
                 return True
             else:
-                print("[✗] Nmap not found!")
+                print(f"{Colors.RED}✗{Colors.END} {Colors.BOLD}Nmap not found!{Colors.END}")
                 return False
                 
         except FileNotFoundError:
-            print("[✗] Nmap is not installed!")
-            print("    Install it with: sudo apt install nmap")
+            print(f"""
+{Colors.RED}╔════════════════════════════════════════╗
+║  ⚠️  NMAP IS NOT INSTALLED!            ║
+╚════════════════════════════════════════╝{Colors.END}
+{Colors.YELLOW}📦 Install with:{Colors.END}
+  • Ubuntu/Debian: {Colors.CYAN}sudo apt install nmap{Colors.END}
+  • MacOS: {Colors.CYAN}brew install nmap{Colors.END}
+  • Other: {Colors.CYAN}https://nmap.org/download.html{Colors.END}
+            """)
             return False
     
     def quick_scan(self, target):
-        """
-        Perform a quick scan on common ports
-        target: IP address or hostname (like 'google.com' or '192.168.1.1')
-        """
-        print(f"\n[*] Starting QUICK scan on {target}")
-        print("[*] Scanning top 100 most common ports...")
+        """Perform a rapid port scan"""
+        print(f"\n{Colors.BLUE}⚡ QUICK ASSESSMENT{Colors.END}")
+        print(f"{Colors.CYAN}🎯 Target:{Colors.END} {target}")
+        print(f"{Colors.CYAN}🔍 Mode:{Colors.END} Top 100 ports (Fast scan)")
         
-        # Build the nmap command as a list of arguments
-        # -F = Fast scan (top 100 ports)
-        # -T4 = Faster timing template
-        cmd = ['nmap', '-F', '-T4', target]
+        self.loading_animation(f"Scanning {target}...", 2)
         
-        # Run the command and capture output
+        cmd = ['nmap', '-F', '-T4', '--open', target]
         result = subprocess.run(cmd, capture_output=True, text=True)
         
-        # Parse the results to make them readable
-        return self.parse_results(result.stdout, target)
+        return self.parse_results(result.stdout, target, "quick")
     
     def comprehensive_scan(self, target):
-        """
-        Deep scan with service version detection
-        This takes longer but gives more info
-        """
-        print(f"\n[*] Starting COMPREHENSIVE scan on {target}")
-        print("[*] This will take several minutes...")
-        print("[*] Scanning ALL ports and detecting services")
+        """Deep dive scan with service detection"""
+        print(f"\n{Colors.YELLOW}🔬 COMPREHENSIVE ANALYSIS{Colors.END}")
+        print(f"{Colors.CYAN}🎯 Target:{Colors.END} {target}")
+        print(f"{Colors.CYAN}🔍 Mode:{Colors.END} All ports + Service detection")
+        print(f"{Colors.YELLOW}⏱️  Estimated time:{Colors.END} 2-5 minutes")
         
-        # -p- = All ports (1-65535)
-        # -sV = Detect service versions
-        # -sC = Run default scripts
-        cmd = ['nmap', '-p-', '-sV', '-sC', target]
+        self.loading_animation("Initializing deep scan...", 1)
         
+        cmd = ['nmap', '-p-', '-sV', '-sC', '-O', '--open', target]
         result = subprocess.run(cmd, capture_output=True, text=True)
-        return self.parse_results(result.stdout, target)
+        
+        return self.parse_results(result.stdout, target, "comprehensive")
     
-    def parse_results(self, nmap_output, target):
-        """
-        Take raw nmap output and extract important information
-        """
+    def stealth_scan(self, target):
+        """Stealth SYN scan (requires sudo)"""
+        print(f"\n{Colors.RED}🥷 STEALTH MODE{Colors.END}")
+        print(f"{Colors.CYAN}🎯 Target:{Colors.END} {target}")
+        print(f"{Colors.YELLOW}⚠️  Requires sudo privileges{Colors.END}")
+        
+        cmd = ['sudo', 'nmap', '-sS', '-T4', '-F', target]
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        
+        return self.parse_results(result.stdout, target, "stealth")
+    
+    def parse_results(self, nmap_output, target, scan_type):
+        """Parse and structure scan results"""
         results = {
             'target': target,
+            'scan_type': scan_type,
             'timestamp': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             'open_ports': [],
-            'raw_output': nmap_output
+            'raw_output': nmap_output,
+            'scan_id': self.scan_count + 1
         }
         
-        # Split output into lines for processing
         lines = nmap_output.split('\n')
         
-        # Look for lines containing open ports
         for line in lines:
-            # Typical nmap port line: "22/tcp open  ssh"
             if '/tcp' in line and 'open' in line:
                 parts = line.split()
                 port_info = {
-                    'port': parts[0],      # e.g., "22/tcp"
-                    'service': parts[2] if len(parts) > 2 else "unknown"
+                    'port': parts[0],
+                    'service': parts[2] if len(parts) > 2 else "unknown",
+                    'version': parts[3] if len(parts) > 3 else ""
                 }
                 results['open_ports'].append(port_info)
         
-        # Save to history
         self.scan_history.append(results)
+        self.scan_count += 1
         
         return results
     
     def display_results(self, results):
-        """
-        Pretty print the scan results
-        """
-        print("\n" + "="*60)
-        print("📊 SCAN RESULTS")
-        print("="*60)
-        print(f"Target: {results['target']}")
-        print(f"Time:   {results['timestamp']}")
-        print(f"Open Ports Found: {len(results['open_ports'])}")
+        """Display results with cool formatting"""
+        print(f"\n{Colors.CYAN}{'═' * 70}{Colors.END}")
+        print(f"{Colors.BOLD}{Colors.GREEN}📊 SCAN INTELLIGENCE REPORT{Colors.END}")
+        print(f"{Colors.CYAN}{'═' * 70}{Colors.END}")
+        
+        print(f"{Colors.BOLD}🎯 Target:{Colors.END} {results['target']}")
+        print(f"{Colors.BOLD}🕐 Time:{Colors.END} {results['timestamp']}")
+        print(f"{Colors.BOLD}🔬 Scan Type:{Colors.END} {results['scan_type'].upper()}")
+        print(f"{Colors.BOLD}🔓 Open Ports:{Colors.END} {len(results['open_ports'])}")
         
         if results['open_ports']:
-            print("\n🔓 OPEN PORTS:")
-            print("-" * 40)
+            print(f"\n{Colors.GREEN}┌─── OPEN PORTS FOUND ───┐{Colors.END}")
             for port in results['open_ports']:
-                print(f"  • {port['port']} - {port['service']}")
+                service_icon = "🌐" if "http" in port['service'] else "🔌" if "ssh" in port['service'] else "📡"
+                print(f"{Colors.CYAN}│{Colors.END} {service_icon} {Colors.BOLD}{port['port']}{Colors.END}")
+                print(f"{Colors.CYAN}│{Colors.END}   └─ {port['service']} {port['version']}")
         else:
-            print("\n  No open ports found or host might be down")
+            print(f"\n{Colors.YELLOW}⚠️  No open ports detected or host is down{Colors.END}")
         
-        print("="*60)
+        print(f"{Colors.CYAN}{'═' * 70}{Colors.END}")
+        
+        # Risk assessment
+        risk_level = self.assess_risk(results['open_ports'])
+        print(f"{Colors.BOLD}📈 Risk Assessment:{Colors.END} {risk_level}")
+        
+    def assess_risk(self, open_ports):
+        """Simple risk assessment based on open ports"""
+        dangerous_ports = ['22', '23', '3389', '5900', '445', '139']
+        for port in open_ports:
+            if port['port'].split('/')[0] in dangerous_ports:
+                return f"{Colors.RED}⚠️  HIGH - Sensitive services exposed{Colors.END}"
+        
+        if len(open_ports) > 20:
+            return f"{Colors.YELLOW}⚠️  MEDIUM - Many open ports{Colors.END}"
+        elif len(open_ports) > 0:
+            return f"{Colors.GREEN}✓ LOW - Minimal exposure{Colors.END}"
+        else:
+            return f"{Colors.CYAN}ℹ️  No services detected{Colors.END}"
     
-    def save_to_file(self, results, filename=None):
-        """
-        Save results to a text file in the scans folder
-        """
-        if filename is None:
-            # Create filename with timestamp
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"scans/scan_{results['target']}_{timestamp}.txt"
+    def save_results(self, results):
+        """Save results in multiple formats"""
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         
-        with open(filename, 'w') as f:
-            f.write(f"Scan Report\n")
-            f.write(f"="*50 + "\n")
+        # Save as JSON
+        json_file = self.scans_dir / f"scan_{results['target']}_{timestamp}.json"
+        with open(json_file, 'w') as f:
+            json.dump(results, f, indent=2)
+        
+        # Save as Text
+        txt_file = self.scans_dir / f"scan_{results['target']}_{timestamp}.txt"
+        with open(txt_file, 'w') as f:
+            f.write(f"SCAN REPORT - Generated by Cyber Scanner\n")
+            f.write(f"{'='*60}\n")
             f.write(f"Target: {results['target']}\n")
             f.write(f"Time: {results['timestamp']}\n")
-            f.write(f"Open Ports: {len(results['open_ports'])}\n")
+            f.write(f"Scan Type: {results['scan_type']}\n")
+            f.write(f"Open Ports Found: {len(results['open_ports'])}\n")
             f.write(f"\n{results['raw_output']}\n")
         
-        print(f"\n[✓] Results saved to: {filename}")
-        return filename
+        print(f"\n{Colors.GREEN}💾 Results saved:{Colors.END}")
+        print(f"  • JSON: {json_file}")
+        print(f"  • Text: {txt_file}")
+        
+        return str(json_file)
     
     def show_history(self):
-        """
-        Display previous scan history
-        """
+        """Display scan history with statistics"""
         if not self.scan_history:
-            print("\n[!] No scan history yet. Run a scan first!")
+            print(f"\n{Colors.YELLOW}📭 No scan history yet. Run your first scan!{Colors.END}")
             return
         
-        print("\n" + "="*60)
-        print("📜 SCAN HISTORY")
-        print("="*60)
+        print(f"\n{Colors.CYAN}{'═' * 70}{Colors.END}")
+        print(f"{Colors.BOLD}📜 SCAN HISTORY ARCHIVE{Colors.END}")
+        print(f"{Colors.CYAN}{'═' * 70}{Colors.END}")
         
+        total_ports = 0
         for i, scan in enumerate(self.scan_history, 1):
-            print(f"\n{i}. {scan['timestamp']}")
-            print(f"   Target: {scan['target']}")
-            print(f"   Open Ports: {len(scan['open_ports'])}")
+            total_ports += len(scan['open_ports'])
+            print(f"\n{Colors.GREEN}[{i}]{Colors.END} {Colors.BOLD}{scan['timestamp']}{Colors.END}")
+            print(f"  {Colors.CYAN}➜{Colors.END} Target: {scan['target']}")
+            print(f"  {Colors.CYAN}➜{Colors.END} Type: {scan['scan_type'].upper()}")
+            print(f"  {Colors.CYAN}➜{Colors.END} Open Ports: {len(scan['open_ports'])}")
+        
+        print(f"\n{Colors.CYAN}{'─' * 70}{Colors.END}")
+        print(f"{Colors.BOLD}📊 Statistics:{Colors.END}")
+        print(f"  • Total scans: {len(self.scan_history)}")
+        print(f"  • Total open ports discovered: {total_ports}")
+        print(f"  • Average ports/scan: {total_ports/len(self.scan_history):.1f}")
+    
+    def export_report(self):
+        """Export all scans to a master report"""
+        if not self.scan_history:
+            print(f"{Colors.YELLOW}No scans to export{Colors.END}")
+            return
+        
+        report_file = self.scans_dir / f"master_report_{datetime.now().strftime('%Y%m%d')}.json"
+        with open(report_file, 'w') as f:
+            json.dump(self.scan_history, f, indent=2)
+        
+        print(f"\n{Colors.GREEN}📄 Master report exported: {report_file}{Colors.END}")
 
 
 def main():
-    """
-    Main function - this runs when you execute the script
-    """
-    print("""
-    ╔═══════════════════════════════════════╗
-    ║     Nmap Scanner Tool - v1.0          ║
-    ║     Created by: Robert Mwatua        ║
-    ╚═══════════════════════════════════════╝
-    """)
+    scanner = CyberScanner()
+    scanner.print_banner()
     
-    # Create an instance of our scanner
-    scanner = SimpleNmapScanner()
-    
-    # First, check if nmap is installed
+    # Check for nmap
     if not scanner.check_nmap_installed():
-        print("\n[!] Please install nmap first:")
-        print("    sudo apt update && sudo apt install nmap")
         sys.exit(1)
     
-    # Interactive menu
+    # Interactive menu with cool styling
     while True:
-        print("\n" + "─"*40)
-        print("📌 MAIN MENU")
-        print("─"*40)
-        print("1. Quick Scan (Fast - Top 100 ports)")
-        print("2. Comprehensive Scan (Slow - All ports)")
-        print("3. View Scan History")
-        print("4. Exit")
+        print(f"\n{Colors.CYAN}{'─' * 50}{Colors.END}")
+        print(f"{Colors.BOLD}{Colors.YELLOW}🎮 MAIN COMMAND CENTER{Colors.END}")
+        print(f"{Colors.CYAN}{'─' * 50}{Colors.END}")
+        print(f"{Colors.GREEN}1.{Colors.END} ⚡ Quick Scan (Fast)")
+        print(f"{Colors.GREEN}2.{Colors.END} 🔬 Comprehensive Scan (Deep)")
+        print(f"{Colors.GREEN}3.{Colors.END} 🥷 Stealth Scan (SYN)")
+        print(f"{Colors.GREEN}4.{Colors.END} 📜 View History")
+        print(f"{Colors.GREEN}5.{Colors.END} 📊 Export Report")
+        print(f"{Colors.GREEN}6.{Colors.END} 🚪 Exit")
         
-        choice = input("\n👉 Select option (1-4): ")
+        choice = input(f"\n{Colors.BOLD}👉 Select operation{Colors.END} (1-6): ").strip()
         
-        if choice == '4':
-            print("\n[✓] Goodbye! Happy hacking! 🚀")
+        if choice == '6':
+            print(f"\n{Colors.GREEN}👋 Stay secure! Exiting...{Colors.END}\n")
             break
-            
-        elif choice == '3':
+        
+        elif choice == '4':
             scanner.show_history()
             continue
             
-        elif choice in ['1', '2']:
-            # Get target from user
-            target = input("Enter target (IP or domain): ").strip()
+        elif choice == '5':
+            scanner.export_report()
+            continue
+        
+        elif choice in ['1', '2', '3']:
+            target = input(f"{Colors.BOLD}🎯 Enter target{Colors.END} (IP or domain): ").strip()
             
             if not target:
-                print("[!] Please enter a valid target")
+                print(f"{Colors.RED}❌ Invalid target!{Colors.END}")
                 continue
             
             # Run appropriate scan
             if choice == '1':
                 results = scanner.quick_scan(target)
-            else:
+            elif choice == '2':
                 results = scanner.comprehensive_scan(target)
+            else:
+                results = scanner.stealth_scan(target)
             
-            # Display results
+            # Display and save results
             scanner.display_results(results)
             
-            # Ask to save
-            save_choice = input("\n💾 Save results to file? (y/n): ").lower()
+            save_choice = input(f"\n{Colors.BOLD}💾 Save results?{Colors.END} (y/n): ").lower()
             if save_choice == 'y':
-                scanner.save_to_file(results)
+                scanner.save_results(results)
                 
         else:
-            print("[!] Invalid choice. Please select 1-4")
+            print(f"{Colors.RED}❌ Invalid choice! Please select 1-6{Colors.END}")
 
 
-# This is the entry point - only runs if script is executed directly
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print(f"\n\n{Colors.YELLOW}⚠️ Scan interrupted by user{Colors.END}")
+        sys.exit(0)
