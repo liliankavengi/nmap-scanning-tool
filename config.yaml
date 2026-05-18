@@ -1,0 +1,10 @@
+scan_dir: scans
+history_file: scans/history.json
+default_timing: T4
+quick_timeout: 60
+comprehensive_timeout: 600
+stealth_timeout: 90
+udp_timeout: 900
+vuln_timeout: 900
+custom_timeout: 300
+udp_top_ports: 200
